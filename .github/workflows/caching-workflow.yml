@@ -1,0 +1,39 @@
+name: CI with Caching
+
+# Allow the workflow to be run manually
+on:
+  workflow_dispatch:
+
+jobs:
+  build-with-cache:
+    runs-on: ubuntu-latest
+
+    steps:
+      # First, check out the repository's code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # This is the main caching step
+      - name: Cache dependencies
+        id: cache-step # Give the step an ID to reference its output
+        uses: actions/cache@v4
+        with:
+          # Define a path to cache. For this example, we'll cache a dummy file.
+          # In a real project, this would be a path like ~/.npm or ~/.cache/pip
+          path: fake-dependencies.txt
+          # Define the unique key for this cache
+          key: cache-d087ff1
+
+      # This step runs after the cache is checked.
+      # It creates the dummy dependency file ONLY if the cache was not found.
+      - name: Install dependencies (if cache missed)
+        if: steps.cache-step.outputs.cache-hit != 'true'
+        run: echo "Simulating a long dependency installation..." && sleep 15 && echo "Dependencies installed." > fake-dependencies.txt
+
+      # This is the required step to verify the cache result
+      - name: prime-cache-d087ff1
+        run: echo "Was the cache hit? -> ${{ steps.cache-step.outputs.cache-hit }}"
+
+      # A final step to show the workflow is complete
+      - name: Build project
+        run: echo "Building project with dependencies..."
